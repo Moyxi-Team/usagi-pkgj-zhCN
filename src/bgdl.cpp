@@ -311,9 +311,9 @@ void pkgi_start_bgdl(
 {
     if (pkgi_list_dir_contents("ux0:bgdl/t").size() >= 32)
         throw std::runtime_error(
-                "There are too many pending installation on your device, "
-                "install them from LiveArea's notifications or delete them to "
-                "be able to download more.");
+                "设备上待安装的项目过多，请从 LiveArea"
+                "的通知中完成安装，或删除部分项目，"
+                "以便继续下载。");
 
     static auto example_class = new_scedownload();
     std::string license_path = "ux0:bgdl/temp.dat";

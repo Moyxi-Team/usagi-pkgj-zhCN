@@ -1,5 +1,9 @@
 # Usagi PKGj
 
+> **简体中文说明 → [README.zh-CN.md](README.zh-CN.md)**
+> 本仓库是 `coelhomarcus/usagi-pkgj` 的**简体中文下游分支**：界面汉化 + 内置中文游戏名数据表，跟随上游更新。
+> 汉化数据更新流程见 [docs/zhcn-update-workflow.md](docs/zhcn-update-workflow.md)。
+
 [![Downloads][img_downloads]][pkgj_downloads] [![Release][img_latest]][pkgj_latest] [![License][img_license]][pkgj_license]
 
 Usagi PKGj is a fork of [blastrock/pkgj][pkgj_upstream] — the homebrew that lets you download & unpack PKG files directly on Vita together with your [NoNpDrm][] or [NoPsmDrm][] fake license. PSP content can be played using [Adrenaline][] or directly from LiveArea using [NoPspEmuDrm][].

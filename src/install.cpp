@@ -95,7 +95,7 @@ void pkgi_install(const char* contentid)
                 "scePromoterUtilityPromotePkgWithRif failed: {:#08x}\n{}",
                 static_cast<uint32_t>(res),
                 static_cast<uint32_t>(res) == 0x80870004
-                        ? "Please check your NoNpDrm installation"
+                        ? "请检查 NoNpDrm 的安装"
                         : "");
 }
 

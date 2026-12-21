@@ -1,0 +1,76 @@
+name: 汉化数据管线
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_base:
+        description: '原始数据源地址（留空用内置 NoPayStation）'
+        required: false
+        default: ''
+      open_pr:
+        description: '把 assets/data 变更提成 PR'
+        type: boolean
+        default: true
+  schedule:
+    - cron: '0 19 * * 0'      # 每周一 03:00 (UTC+8)，跑完巡检后接一次
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  localize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖
+        run: pip install -r tools/i18n/requirements.txt
+
+      - name: 拉取最新原始数据表
+        run: |
+          if [ -n "${{ inputs.source_base }}" ]; then
+            python tools/i18n/fetch_sources.py --base "${{ inputs.source_base }}"
+          else
+            python tools/i18n/fetch_sources.py
+          fi
+
+      - name: 套用中文译名
+        run: python tools/i18n/localize.py
+
+      - name: 校验数据表
+        run: python tools/i18n/check_tsv.py
+
+      - name: 上传覆盖率与缺口报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: i18n-reports
+          path: |
+            reports/coverage.json
+            reports/gaps.tsv
+          if-no-files-found: warn
+
+      - name: 提交 PR
+        if: inputs.open_pr == true || github.event_name == 'schedule'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: 'chore(data): 同步最新中文数据表'
+          title: '数据表更新：重新生成本地化 TSV'
+          body: |
+            由「汉化数据管线」自动生成。
+
+            人工检查项：
+            - [ ] 各表条目数与上次相比无异常减少
+            - [ ] `reports/coverage.json` 覆盖率没有明显下跌
+            - [ ] `reports/gaps.tsv` 里的新增缺口是否需要补名
+            - [ ] 合并前在本地跑一次 `ninja UsagiPKGJ.vpk` 确认能打包
+          branch: auto/zh-data
+          delete-branch: true
+          labels: |
+            data
+            automated

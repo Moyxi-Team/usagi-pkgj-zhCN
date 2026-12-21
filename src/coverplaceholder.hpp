@@ -8,7 +8,7 @@
 struct vita2d_texture;
 #endif
 
-// Shared "No image" / "Loading" skeleton art (assets/covers/*.png), used
+// Shared "无图片" / "加载中" skeleton art (assets/covers/*.png), used
 // everywhere a cover is missing or still downloading: the grid and
 // GameView's cover panel. The asset set is picked from `mode` to match the
 // aspect ratio of that content type's real covers (PS Vita: vertical

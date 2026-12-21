@@ -133,3 +133,6 @@ private:
 };
 
 GameRegion pkgi_get_region(const std::string& titleid);
+
+// true 时优先使用随包内置的中文数据库
+extern bool pkgi_use_builtin_db;

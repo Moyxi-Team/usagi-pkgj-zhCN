@@ -43,6 +43,14 @@ extern "C"
 #include <psp2/sysmodule.h>
 #include <psp2/vshbridge.h>
 
+extern "C"
+{
+    // Provided by the vitasqlite VFS override layer (VitaSmith/libsqlite).
+    // Newer SDK headers do not declare these yet.
+    int sqlite3_rw_init();
+    int sqlite3_rw_exit();
+}
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>

@@ -175,7 +175,7 @@ void pkgi_do_dialog()
     {
         ImGui::Separator();
         if (ImGui::Button(
-                    "OK",
+                    "确定",
                     ImVec2{ImGui::GetWindowContentRegionWidth(),
                            ImGui::GetTextLineHeightWithSpacing()}))
         {

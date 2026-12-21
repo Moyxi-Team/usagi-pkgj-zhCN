@@ -31,7 +31,7 @@ void handle_vita_like_template(const CustomInstallRequest& request)
     // Template based on the regular PSV branch in src/pkgi.cpp:
     //   gameview = std::make_unique<GameView>(...)
     // Keep this disabled until the custom TSV format and metadata are mapped.
-    show_template_disabled(*request.context, "PS Vita-like");
+    show_template_disabled(*request.context, "类 PS Vita");
 }
 
 void handle_psx_like_template(const CustomInstallRequest& request)
@@ -39,7 +39,7 @@ void handle_psx_like_template(const CustomInstallRequest& request)
     PKGI_UNUSED(request);
     // Template based on the PS1 branch in src/pkgi.cpp where installation goes
     // through pkgi_install_package / pkgi_start_download with PSX semantics.
-    show_template_disabled(*request.context, "PS1-like");
+    show_template_disabled(*request.context, "类 PS1");
 }
 
 void handle_psm_like_template(const CustomInstallRequest& request)
@@ -47,14 +47,14 @@ void handle_psm_like_template(const CustomInstallRequest& request)
     PKGI_UNUSED(request);
     // Template based on the PSM branch in src/pkgi.cpp where install handling
     // differs from Vita and PS1 content.
-    show_template_disabled(*request.context, "PSM-like");
+    show_template_disabled(*request.context, "类 PSM");
 }
 
 void handle_psp_like_template(const CustomInstallRequest& request)
 {
     PKGI_UNUSED(request);
     // Template based on the PSP branch in src/pkgi.cpp / src/gameview.cpp.
-    show_template_disabled(*request.context, "PSP-like");
+    show_template_disabled(*request.context, "类 PSP");
 }
 }
 
@@ -106,7 +106,7 @@ void pkgi_custom_confirm_item_template(const CustomInstallRequest& request)
         handle_psp_like_template(request);
         return;
     case CustomInstallTemplateKind::Unknown:
-        show_template_disabled(*request.context, "Unknown");
+        show_template_disabled(*request.context, "未知");
         return;
     }
 }

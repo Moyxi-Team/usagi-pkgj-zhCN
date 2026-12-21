@@ -21,17 +21,17 @@ std::string type_to_string(Type type)
     case Type::Dlc:
         return "DLC";
     case Type::PsmGame:
-        return "PSM game";
+        return "PSM 游戏";
     case Type::PsxGame:
-        return "PSX game";
+        return "PSX 游戏";
     case Type::PspGame:
-        return "PSP game";
+        return "PSP 游戏";
     case Type::PspDlc:
         return "PSP DLC";
     case Type::CompPackBase:
-        return "Base Comp Pack";
+        return "基础兼容包";
     case Type::CompPackPatch:
-        return "Patch Comp Pack";
+        return "补丁兼容包";
     }
     return "unknown";
 }

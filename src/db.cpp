@@ -23,14 +23,14 @@ std::string pkgi_mode_to_string(Mode mode)
 #define RET(mode, str) \
     case Mode##mode:   \
         return str
-        RET(Games,    "PSV Games");
-        RET(Dlcs,     "PSV DLCs");
-        RET(Themes,   "PSV Themes");
-        RET(Demos,    "PSV Demos");
-        RET(PsmGames, "PSM Games");
-        RET(PspGames, "PSP Games");
-        RET(PspDlcs,  "PSP DLCs");
-        RET(PsxGames, "PS1 Games");
+        RET(Games,    "PSV 游戏");
+        RET(Dlcs,     "PSV DLC");
+        RET(Themes,   "PSV 主题");
+        RET(Demos,    "PSV 试玩版");
+        RET(PsmGames, "PSM 游戏");
+        RET(PspGames, "PSP 游戏");
+        RET(PspDlcs,  "PSP DLC");
+        RET(PsxGames, "PS1 游戏");
 #undef RET
     }
     return "unknown mode";
@@ -39,6 +39,8 @@ std::string pkgi_mode_to_string(Mode mode)
 TitleDatabase::TitleDatabase(const std::string& dbPath) : _dbPath(dbPath)
 {
 }
+
+bool pkgi_use_builtin_db = true;
 
 static const char* pkgi_mode_to_file_name(Mode mode)
 {
@@ -62,7 +64,50 @@ static const char* pkgi_mode_to_file_name(Mode mode)
         return "titles_psxgames.tsv";
     }
     throw formatEx<std::runtime_error>(
-            "unknown mode {}", static_cast<int>(mode));
+            "未知模式 {}", static_cast<int>(mode));
+}
+
+namespace
+{
+// 内置中文数据库随 VPK 打包在 app0:data 下，可用时返回其路径
+std::string pkgi_builtin_db_source(Mode mode)
+{
+    if (!pkgi_use_builtin_db)
+        return {};
+    const auto path = fmt::format("app0:data/{}", pkgi_mode_to_file_name(mode));
+    if (!pkgi_file_exists(path))
+        return {};
+    return path;
+}
+
+// 让目标位置的中文数据库与内置版本保持一致；返回 true 表示内置库可用
+// 目标已存在且大小一致时不重复写入，避免每次启动都做 5MB 落盘
+bool pkgi_sync_builtin_db(Mode mode, const std::string& dest)
+{
+    const auto src = pkgi_builtin_db_source(mode);
+    if (src.empty())
+        return false;
+
+    const auto srcsize = pkgi_get_size(src.c_str());
+    const auto dstsize = pkgi_get_size(dest.c_str());
+    if (srcsize > 0 && srcsize == dstsize)
+        return true;
+
+    try
+    {
+        const auto data = pkgi_load(src);
+        if (data.empty())
+            return false;
+        pkgi_save(dest, data.data(), static_cast<uint32_t>(data.size()));
+        LOGF("内置中文数据库已就位: {} -> {} ({} 字节)", src, dest, data.size());
+        return true;
+    }
+    catch (const std::exception& e)
+    {
+        LOGF("内置数据库复制失败 {}: {}", src, e.what());
+        return false;
+    }
+}
 }
 
 namespace
@@ -273,6 +318,16 @@ const char* get_or_empty(
 
 void TitleDatabase::update(Mode mode, Http* http, const std::string& update_url)
 {
+    const auto builtin_target =
+            fmt::format("{}/{}", _dbPath, pkgi_mode_to_file_name(mode));
+    if (pkgi_sync_builtin_db(mode, builtin_target))
+    {
+        // 已使用内置中文数据库，跳过在线下载
+        db_total = 1;
+        db_size = 1;
+        return;
+    }
+
     const auto tmppath = _dbPath + "/dbtmp.tsv";
     auto item_file = pkgi_create(tmppath);
     BOOST_SCOPE_EXIT_ALL(&)
@@ -401,6 +456,8 @@ void TitleDatabase::reload(
     const auto dbpath =
             fmt::format("{}/{}", _dbPath, pkgi_mode_to_file_name(mode));
 
+    if (pkgi_use_builtin_db)
+        pkgi_sync_builtin_db(mode, dbpath);
     if (!pkgi_file_exists(dbpath))
         return;
 

@@ -1,5 +1,7 @@
-find_package(vitasqlite REQUIRED)
-find_package(imgui REQUIRED)
+if(NOT DEPS_LOCAL)
+  find_package(vitasqlite REQUIRED)
+  find_package(imgui REQUIRED)
+endif()
 
 enable_language(ASM)
 
@@ -110,10 +112,11 @@ target_link_libraries(pkgj
   libzip::zip
   vitasqlite::vitasqlite
   imgui::imgui
-  png
+  png16
   jpeg
   z
   m
+  stdc++
   SceAppMgr_stub
   SceAppUtil_stub
   SceCommonDialog_stub
@@ -135,6 +138,7 @@ target_link_libraries(pkgj
   SceSysmodule_stub
   SceVshBridge_stub
   taihen_stub
+  pthread
 )
 
 set_target_properties(pkgj PROPERTIES
@@ -159,6 +163,10 @@ vita_create_vpk(${VITA_VPK_NAME}.vpk ${VITA_TITLEID} eboot.bin
        assets/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
        assets/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
        ${CMAKE_CURRENT_BINARY_DIR}/assets/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvgames.tsv data/titles_psvgames.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvdlcs.tsv data/titles_psvdlcs.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_pspgames.tsv data/titles_pspgames.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psxgames.tsv data/titles_psxgames.tsv
 )
 
 add_custom_target(send

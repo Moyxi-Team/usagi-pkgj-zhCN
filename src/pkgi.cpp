@@ -27,6 +27,7 @@ extern "C"
 #include "zrif.hpp"
 #include "psm.hpp"
 #include "file.hpp"
+#include "zh_glyphs.hpp"
 
 #ifndef PKGI_SIMULATOR
 #include <vita2d.h>
@@ -138,10 +139,10 @@ Type mode_to_type(Mode mode)
     case ModeDemos:
     case ModeThemes:
         throw formatEx<std::runtime_error>(
-                "unsupported mode {}", static_cast<int>(mode));
+                "不支持的模式 {}", static_cast<int>(mode));
     }
     throw formatEx<std::runtime_error>(
-            "unknown mode {}", static_cast<int>(mode));
+            "未知模式 {}", static_cast<int>(mode));
 }
 
 BgdlType mode_to_bgdl_type(Mode mode)
@@ -338,15 +339,15 @@ void pkgi_install_package(Downloader& downloader, DbItem* item)
 {
     if (item->presence == PresenceInstalled)
     {
-        LOGF("[{}] {} - already installed", item->content, item->name);
+        LOGF("[{}] {} - 已安装", item->content, item->name);
         pkgi_dialog_question(
         fmt::format(
-                "{} is already installed."
-                "Would you like to redownload it?", 
+                "{} 已经安装。"
+                "是否重新下载？", 
                 item->name)
                 .c_str(),
-        {{"Redownload.", [&downloader, item] { do_download(downloader, item); }},
-         {"Dont Redownload.", [] {} }});
+        {{"重新下载。", [&downloader, item] { do_download(downloader, item); }},
+         {"不重新下载。", [] {} }});
         return;
     }
     
@@ -702,7 +703,7 @@ void pkgi_do_main(Downloader& downloader, pkgi_input* input)
         else
         {
             // No single flag represents these — keep the text code.
-            const char* region = item_region == RegionINT ? "INT" : "???";
+            const char* region = item_region == RegionINT ? "国际" : "未知";
             pkgi_draw_text(col_region, y, color, region);
         }
         if (item->presence == PresenceIncomplete)
@@ -766,7 +767,7 @@ void pkgi_do_main(Downloader& downloader, pkgi_input* input)
 
     if (db_count == 0)
     {
-        const char* text = "No items! Try to refresh.";
+        const char* text = "暂无内容，请尝试刷新。";
 
         int w = pkgi_text_width(text);
         pkgi_draw_text(
@@ -1093,7 +1094,7 @@ void pkgi_do_tail(Downloader& downloader)
                 static_cast<int>(download_offset * 100 / download_size));
     }
     else
-        pkgi_snprintf(text, sizeof(text), "Idle");
+        pkgi_snprintf(text, sizeof(text), "空闲");
 
     const uint32_t tail_status_color =
             current_download ? PKGI_COLOR_TEXT_DOWNLOAD : PKGI_COLOR_TEXT_TAIL;
@@ -1150,16 +1151,16 @@ void pkgi_do_tail(Downloader& downloader)
     if (pkgi_overlay_is_open() || pkgi_dialog_is_open())
     {
         append_button_segment(bottom_segments, pkgi_ok_button());
-        append_text_segment(bottom_segments, " select ");
+        append_text_segment(bottom_segments, " 选择 ");
         append_button_segment(bottom_segments, pkgi_cancel_button());
         append_text_segment(bottom_segments, " close");
     }
     else if (pkgi_menu_is_open())
     {
         append_button_segment(bottom_segments, pkgi_ok_button());
-        append_text_segment(bottom_segments, " select  ");
+        append_text_segment(bottom_segments, " 选择  ");
         append_button_segment(bottom_segments, PKGI_BUTTON_T);
-        append_text_segment(bottom_segments, " close  ");
+        append_text_segment(bottom_segments, " 关闭  ");
         append_button_segment(bottom_segments, pkgi_cancel_button());
         append_text_segment(bottom_segments, " cancel");
     }
@@ -1168,7 +1169,7 @@ void pkgi_do_tail(Downloader& downloader)
         if (mode == ModeGames || mode == ModePspGames)
         {
             append_button_segment(bottom_segments, pkgi_ok_button());
-            append_text_segment(bottom_segments, " details ");
+            append_text_segment(bottom_segments, " 详情 ");
         }
         else
         {
@@ -1176,23 +1177,23 @@ void pkgi_do_tail(Downloader& downloader)
             if (item && item->presence == PresenceInstalling)
             {
                 append_button_segment(bottom_segments, pkgi_ok_button());
-                append_text_segment(bottom_segments, " cancel ");
+                append_text_segment(bottom_segments, " 取消 ");
             }
             else if (item && item->presence != PresenceInstalled)
             {
                 append_button_segment(bottom_segments, pkgi_ok_button());
-                append_text_segment(bottom_segments, " install ");
+                append_text_segment(bottom_segments, " 安装 ");
             }
         }
         append_button_segment(bottom_segments, PKGI_BUTTON_T);
-        append_text_segment(bottom_segments, " menu ");
+        append_text_segment(bottom_segments, " 菜单 ");
         if (mode == ModeDlcs)
         {
             append_button_segment(bottom_segments, PKGI_BUTTON_S);
-            append_text_segment(bottom_segments, " select ");
+            append_text_segment(bottom_segments, " 选择 ");
         }
         append_button_segment(bottom_segments, pkgi_cancel_button());
-        append_text_segment(bottom_segments, " home");
+        append_text_segment(bottom_segments, " 主页");
     }
 
     pkgi_clip_set(
@@ -1443,7 +1444,7 @@ static const char* pkgi_group_label(int group)
         text[0] = static_cast<char>('A' + group - 2);
         return text;
     }
-    return "Other";
+    return "其他";
 }
 
 int pkgi_next_group(int current, const bool present[PKGI_GROUP_COUNT], bool forward)
@@ -1524,7 +1525,7 @@ void pkgi_queue_livearea_install(
     if (pending_livearea_installs.size() == 1)
     {
         pkgi_dialog_message(
-                fmt::format("Queueing {} in LiveArea...", title).c_str(), 0);
+                fmt::format("正在将 {} 加入 LiveArea 队列...", title).c_str(), 0);
     }
     else
     {
@@ -1641,7 +1642,7 @@ void pkgi_start_download(
 
             if (psp_install_mode == PspInstallMode::LiveAreaPbp && !has_psp_bgdl)
                 throw std::runtime_error(
-                        "NoPspEmuDrm is required to queue PSP installs in LiveArea");
+                        "在 LiveArea 排队安装 PSP 需要 NoPspEmuDrm");
 
             if (
                 mode == ModeGames || mode == ModeDlcs || mode == ModeDemos || mode == ModeThemes ||
@@ -1691,7 +1692,7 @@ void pkgi_start_download(
     catch (const std::exception& e)
     {
         pkgi_dialog_error(
-                fmt::format("Failed to install {}: {}", item.name, e.what())
+                fmt::format("安装 {} 失败：{}", item.name, e.what())
                         .c_str());
     }
 }
@@ -1718,12 +1719,13 @@ int main()
         downloader.error = [](const std::string& error)
         {
             // FIXME this runs on the wrong thread
-            pkgi_dialog_error(("Download failure: " + error).c_str());
+            pkgi_dialog_error(("下载失败：" + error).c_str());
         };
 
         LOG("Usagi PKGj started");
 
         config = pkgi_load_config();
+        pkgi_use_builtin_db = (config.builtin_db != 0);
         pkgi_dialog_init();
 
         font_height = pkgi_text_height("M");
@@ -1783,7 +1785,8 @@ int main()
         };
 
         ImVector<ImWchar> latin_ranges;
-        ImVector<ImWchar> japanese_ranges;
+        ImVector<ImWchar> chinese_ranges;
+        ImVector<ImWchar> kana_ranges;
         build_imgui_ranges(io.Fonts->GetGlyphRangesDefault(), latin_ranges);
         if (!io.Fonts->AddFontFromFileTTF(
                     "sa0:/data/font/pvf/ltn0.pvf",
@@ -1791,17 +1794,63 @@ int main()
                     0,
                     latin_ranges.Data))
             throw std::runtime_error("failed to load ltn0.pvf");
+        // simplified chinese: merge the system cn0.pvf font, covering the
+        // GB2312 glyph set so translated strings and chinese game titles
+        // are rendered correctly
         {
-            ImFontConfig merge_cfg;
-            merge_cfg.MergeMode = true;
-            build_imgui_ranges(
-                    io.Fonts->GetGlyphRangesJapanese(),
-                    japanese_ranges);
+            ImFontGlyphRangesBuilder builder;
+            builder.AddRanges(io.Fonts->GetGlyphRangesDefault());
+            builder.AddRanges(
+                    io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
+            builder.AddText(PKGI_ZH_GLYPHS);
+            builder.AddChar(0x2573); // cross
+            builder.AddChar(0x25CB); // circle
+            builder.AddChar(0x25B3); // triangle
+            builder.AddChar(0x25A1); // square
+            static const ImWchar extra_ranges[] = {
+                    0x00A0, 0x00FF, // latin-1 supplement
+                    0x2000, 0x206F, // general punctuation
+                    0x2122, 0x2122, // trademark sign
+                    0x25A0, 0x25FF, // geometric shapes
+                    0,
+            };
+            builder.AddRanges(extra_ranges);
+            builder.BuildRanges(&chinese_ranges);
+
+            ImFontConfig merge_cn;
+            merge_cn.MergeMode = true;
+            if (!io.Fonts->AddFontFromFileTTF(
+                        "sa0:/data/font/pvf/cn0.pvf",
+                        20.0f,
+                        &merge_cn,
+                        chinese_ranges.Data))
+            {
+                // fall back to the latin font so the app still starts
+                io.Fonts->AddFontFromFileTTF(
+                        "sa0:/data/font/pvf/ltn0.pvf",
+                        20.0f,
+                        &merge_cn,
+                        chinese_ranges.Data);
+            }
+        }
+        // japanese kana only, used as a fallback for japanese titles
+        {
+            static const ImWchar kana_base[] = {
+                    0x3040, 0x30FF, // hiragana + katakana
+                    0x31F0, 0x31FF, // katakana phonetic extensions
+                    0,
+            };
+            ImFontGlyphRangesBuilder builder;
+            builder.AddRanges(kana_base);
+            builder.BuildRanges(&kana_ranges);
+
+            ImFontConfig merge_kana;
+            merge_kana.MergeMode = true;
             io.Fonts->AddFontFromFileTTF(
                     "sa0:/data/font/pvf/jpn0.pvf",
                     20.0f,
-                    &merge_cfg,
-                    japanese_ranges.Data);
+                    &merge_kana,
+                    kana_ranges.Data);
         }
 #endif
         io.Fonts->GetTexDataAsRGBA32((uint8_t**)&pixels, &width, &height);
@@ -2014,6 +2063,7 @@ int main()
                     if (saved)
                     {
                         config = pkgi_load_config();
+        pkgi_use_builtin_db = (config.builtin_db != 0);
                         config_temp = config;
                         pkgi_reload();
                         pkgi_mark_all_items_unknown();
@@ -2086,7 +2136,7 @@ int main()
                     switch (mres)
                     {
                     case MenuResultSearch:
-                        pkgi_dialog_input_text("Search", search_text);
+                        pkgi_dialog_input_text("搜索", search_text);
                         break;
                     case MenuResultSearchClear:
                         search_active = 0;

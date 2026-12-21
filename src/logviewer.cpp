@@ -59,7 +59,7 @@ void LogViewer::render(const pkgi_input& input)
                     ImGuiWindowFlags_NoScrollbar |
                     ImGuiWindowFlags_NoScrollWithMouse);
 
-    ImGui::Text("Lines: %d", n);
+    ImGui::Text("行数：%d", n);
     ImGui::Separator();
 
     const float footer_h =
@@ -74,7 +74,7 @@ void LogViewer::render(const pkgi_input& input)
 
     if (n == 0)
     {
-        ImGui::TextDisabled("(no log messages yet)");
+        ImGui::TextDisabled("（暂无日志）");
     }
     else
     {
@@ -120,7 +120,7 @@ void LogViewer::render(const pkgi_input& input)
     ImGui::TextDisabled(
             "[Up/Down] navigate   "
             "(hold 1s = fast scroll)   "
-            "[Circle] close");
+            "[圆圈] 关闭");
 
     ImGui::End();
 }

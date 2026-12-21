@@ -43,6 +43,10 @@ typedef struct Config
     //             plain-text list. Other modes always use the list.
     bool grid_view{true};
 
+    // builtin_db : 1（默认）表示优先使用 VPK 内置的中文游戏库；
+    //              0 表示始终按 url_* 在线下载原版（英文）游戏库。
+    int builtin_db{1};
+
     std::array<CustomConfigEntry, 5> custom_entries;
 } Config;
 

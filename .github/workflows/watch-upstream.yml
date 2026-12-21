@@ -1,0 +1,91 @@
+name: 上游与数据源巡检
+
+on:
+  schedule:
+    - cron: '0 18 * * 0'      # 每周一 02:00 (UTC+8)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查上游仓库最新提交
+        id: upstream
+        run: |
+          info=$(curl -s https://api.github.com/repos/coelhomarcus/usagi-pkgj/commits?per_page=1)
+          sha=$(echo "$info" | python3 -c "import sys,json;print(json.load(sys.stdin)[0]['sha'][:10])")
+          msg=$(echo "$info" | python3 -c "import sys,json;print(json.load(sys.stdin)[0]['commit']['message'].splitlines()[0])")
+          date=$(echo "$info" | python3 -c "import sys,json;print(json.load(sys.stdin)[0]['commit']['committer']['date'])")
+          echo "sha=$sha" >> $GITHUB_OUTPUT
+          echo "msg=$msg" >> $GITHUB_OUTPUT
+          echo "date=$date" >> $GITHUB_OUTPUT
+          echo "上游最新: $sha $date $msg"
+
+      - name: 检查数据源是否有更新
+        id: data
+        run: |
+          changed=""
+          for f in PSV_GAMES PSV_DLCS PSP_GAMES PSX_GAMES; do
+            url="http://nopaystation.com/tsv/${f}.tsv"
+            hdr=$(curl -sI --max-time 30 "$url" | tr -d '\r')
+            lm=$(echo "$hdr" | awk -F': ' 'tolower($1)=="last-modified"{print $2}')
+            cl=$(echo "$hdr" | awk -F': ' 'tolower($1)=="content-length"{print $2}')
+            echo "$f  last-modified=${lm:-?}  size=${cl:-?}"
+            changed="$changed $f(${cl:-?})"
+          done
+          echo "snapshot=$changed" >> $GITHUB_OUTPUT
+          echo "snapshot=$changed" > data-snapshot.txt
+
+      - name: 与上次快照对比
+        run: |
+          if [ ! -f .github/upstream-snapshot.txt ]; then
+            cp data-snapshot.txt .github/upstream-snapshot.txt
+            echo "首次运行，记录快照"
+            exit 0
+          fi
+          if diff -q .github/upstream-snapshot.txt data-snapshot.txt > /dev/null; then
+            echo "数据源无变化"
+          else
+            echo "数据源有变化，开 issue"
+            echo "CHANGED=1" >> $GITHUB_ENV
+          fi
+
+      - name: 创建提醒 issue
+        if: env.CHANGED == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "数据源有更新，需要重跑汉化管线" \
+            --body "巡检发现 NoPayStation 数据表已变化。
+
+上游最新提交：\`${{ steps.upstream.outputs.sha }}\` (${{ steps.upstream.outputs.date }})
+${{ steps.upstream.outputs.msg }}
+
+重跑步骤：
+
+\`\`\`bash
+cd tools/i18n
+python fetch_sources.py
+python localize.py
+python check_tsv.py
+\`\`\`
+
+或在 Actions 里手动触发「汉化数据管线」工作流。" \
+            --assignee "${{ github.repository_owner }}"
+
+      - name: 更新快照
+        if: env.CHANGED == '1'
+        run: |
+          cp data-snapshot.txt .github/upstream-snapshot.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/upstream-snapshot.txt
+          git commit -m "chore: 更新数据源快照" || true
+          git push || true

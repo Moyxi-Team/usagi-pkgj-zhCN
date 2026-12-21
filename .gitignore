@@ -9,3 +9,9 @@ TODO
 send_to_vita.sh
 send_to_ubuntu.sh
 .DS_Store
+# 本地化工具链
+__pycache__/
+*.pyc
+tools/i18n/data/incoming/
+reports/*.tmp
+deps_local.cmake

@@ -144,7 +144,7 @@ static DbFilter parse_filter(char* value, uint32_t filter)
             {
                 result |= DbFilterRegionJPN;
             }
-            else if (pkgi_stricmp(start, "USA") == 0)
+            else if (pkgi_stricmp(start, "美国") == 0)
             {
                 result |= DbFilterRegionUSA;
             }
@@ -253,6 +253,7 @@ Config pkgi_load_config()
         config.comppack_url = default_comppack_url;
         config.thumbnail_folder = "";
         config.thumbnail_size = 2;
+        config.builtin_db = 1;
         config.sort = SortByName;
         config.order = SortAscending;
         config.filter = DbFilterAll;
@@ -334,6 +335,8 @@ Config pkgi_load_config()
                         std::strtol(value, nullptr, 10));
             else if (pkgi_stricmp(key, "grid_view") == 0)
                 config.grid_view = (pkgi_stricmp(value, "0") != 0);
+            else if (pkgi_stricmp(key, "builtin_db") == 0)
+                config.builtin_db = (pkgi_stricmp(value, "0") != 0);
             else if (pkgi_stricmp(key, "sort") == 0)
                 config.sort = parse_sort(value, SortByName);
             else if (pkgi_stricmp(key, "order") == 0)
@@ -404,6 +407,9 @@ void pkgi_save_config(const Config& config)
     SAVE_CONF("url_psp_games", psp_games_url, default_psp_games_url)
     SAVE_CONF("url_psp_dlcs", psp_dlcs_url, default_psp_dlcs_url)
     SAVE_CONF("url_comppack", comppack_url, default_comppack_url)
+    if (!config.builtin_db)
+        len += pkgi_snprintf(
+                data + len, sizeof(data) - len, "builtin_db 0\n");
 #undef SAVE_CONF
     for (size_t i = 0; i < config.custom_entries.size(); i++)
     {

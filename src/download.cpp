@@ -55,7 +55,7 @@ void Download::download_start(void)
 {
     LOGF("Resuming PKG download at offset {}", download_offset);
     info_update = pkgi_time_msec() + 1000;
-    update_status("Downloading");
+    update_status("下载中");
 }
 
 void Download::update_progress()
@@ -253,7 +253,7 @@ static int lzrc_decompress(void* out, int out_len, const void* in, int in_len)
             {
                 throw DownloadError(
                         "internal error - lzrc output overflow! pkg may be "
-                        "corrupted");
+                        "已损坏");
             }
             rc.output[rc.out_ptr++] = (uint8_t)byte;
             last_byte = (uint8_t)byte;
@@ -328,7 +328,7 @@ static int lzrc_decompress(void* out, int out_len, const void* in, int in_len)
             {
                 throw DownloadError(
                         "internal error - lzrc output overflow! pkg may be "
-                        "corrupted");
+                        "已损坏");
             }
 
             const uint8_t* match_src = rc.output + rc.out_ptr - match_dist;
@@ -498,7 +498,7 @@ int Download::download_head(const uint8_t* rif)
 {
     LOG("Downloading PKG header");
 
-    item_name = "Preparing...";
+    item_name = "正在准备...";
     item_path = fmt::format("{}/sce_sys/package/head.bin", root);
 
     BOOST_SCOPE_EXIT_ALL(&)
@@ -1048,7 +1048,7 @@ int Download::download_tail(void)
         }
     };
 
-    item_name = "Finishing...";
+    item_name = "正在完成...";
     item_path = fmt::format("{}/sce_sys/package/tail.bin", root);
 
     create_file();
@@ -1085,7 +1085,7 @@ int Download::check_integrity(const uint8_t* digest)
     uint8_t check[SHA256_DIGEST_SIZE];
     sha256_finish(&sha, check);
 
-    LOG("Verifying PKG integrity");
+    LOG("正在校验 PKG 完整性");
     if (!pkgi_memequ(digest, check, SHA256_DIGEST_SIZE))
     {
         LOG_ERR("PKG integrity check failed, removing head.bin and resume data");
@@ -1095,7 +1095,7 @@ int Download::check_integrity(const uint8_t* digest)
         throw DownloadError("pkg integrity failed, try downloading again");
     }
 
-    LOG("PKG integrity verified");
+    LOG("PKG 完整性已校验");
     return 1;
 }
 
@@ -1191,7 +1191,7 @@ int Download::pkgi_download(
 
     try
     {
-        update_status("Downloading");
+        update_status("下载中");
         sha256_init(&sha);
 
         resuming = false;

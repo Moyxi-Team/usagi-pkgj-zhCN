@@ -116,22 +116,22 @@ void VitaHttp::start(const std::string& url, uint64_t offset)
         switch (static_cast<uint32_t>(err))
         {
         case 0x80431063:
-            err_msg = "Network error";
+            err_msg = "网络错误";
             break;
         case 0x80431068:
-            err_msg = "Network timeout";
+            err_msg = "网络超时";
             break;
         case 0x80431082:
-            err_msg = "Request blocked";
+            err_msg = "请求被阻止";
             break;
         case 0x80436007:
-            err_msg = "Host not found";
+            err_msg = "找不到主机";
             break;
         case 0x80431084:
-            err_msg = "Proxy error";
+            err_msg = "代理错误";
             break;
         case 0x80431075:
-            err_msg = "SSL error";
+            err_msg = "SSL 错误";
             break;
         default:
             err_msg = "";
