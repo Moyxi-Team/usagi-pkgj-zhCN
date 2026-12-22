@@ -54,6 +54,18 @@ extern SDL_Texture* sim_create_font_texture(const uint32_t* px, int w, int h);
 
 #include <cstddef>
 #include <cstring>
+#include <cstdio>
+#include <string>
+static void pkgi_font_diag(const std::string& msg)
+{
+    // 字体诊断日志：设备端 ux0:/data/usagi_diag.log，便于远程排查
+    FILE* fp = fopen("ux0:/data/usagi_diag.log", "a");
+    if (!fp)
+        return;
+    fprintf(fp, "%s\n", msg.c_str());
+    fclose(fp);
+}
+
 
 namespace
 {
@@ -1789,19 +1801,11 @@ int main()
         // by rows so the height grows instead
         io.Fonts->TexDesiredWidth = 2048;
 
-        ImVector<ImWchar> latin_ranges;
-        ImVector<ImWchar> chinese_ranges;
-        ImVector<ImWchar> kana_ranges;
-        build_imgui_ranges(io.Fonts->GetGlyphRangesDefault(), latin_ranges);
-        if (!io.Fonts->AddFontFromFileTTF(
-                    "sa0:/data/font/pvf/ltn0.pvf",
-                    20.0f,
-                    0,
-                    latin_ranges.Data))
-            throw std::runtime_error("failed to load ltn0.pvf");
-        // simplified chinese: merge the system cn0.pvf font, covering the
-        // GB2312 glyph set so translated strings and chinese game titles
-        // are rendered correctly
+        // 说明：sa0:/data/font/pvf/ 下的 ltn0/jpn0/kr0.pvf 都是 CFF(OTTO) 轮廓的
+        // OpenType 字体，stb_truetype 无法解析；把它们当主字体加载会整体失败，
+        // 界面就只剩线条、没有文字。这里统一改成一份 TrueType(glyf) 字体承载
+        // 全部字形：优先用随包内置的 font_zh.ttf，其次系统 cn0.pvf。
+        ImVector<ImWchar> all_ranges;
         {
             ImFontGlyphRangesBuilder builder;
             builder.AddRanges(io.Fonts->GetGlyphRangesDefault());
@@ -1814,83 +1818,59 @@ int main()
             builder.AddChar(0x25A1); // square
             static const ImWchar extra_ranges[] = {
                     0x00A0, 0x00FF, // latin-1 supplement
-                    0x0100, 0x017F, // latin extended-a (ā ī ō ū)
-                    0x0300, 0x03FF, // greek (Η Σ Ω etc.)
+                    0x0100, 0x017F, // latin extended-a
+                    0x0300, 0x03FF, // greek
                     0x2000, 0x206F, // general punctuation
                     0x2122, 0x2122, // trademark sign
-                    0x24B6, 0x24E9, // circled latin letters (Ⓡ)
+                    0x24B6, 0x24E9, // circled latin letters
                     0x25A0, 0x25FF, // geometric shapes
                     0x3000, 0x303F, // cjk punctuation
-                    0x3010, 0x301F, // 〔〕
+                    0x3010, 0x301F, // brackets
+                    0x3040, 0x30FF, // hiragana + katakana
+                    0x3130, 0x318F, // hangul compatibility jamo
                     0xFF00, 0xFFEF, // fullwidth forms
                     0,
             };
             builder.AddRanges(extra_ranges);
-            builder.BuildRanges(&chinese_ranges);
+            builder.BuildRanges(&all_ranges);
+        }
 
-            ImFontConfig merge_cn;
-            merge_cn.MergeMode = true;
-            if (!io.Fonts->AddFontFromFileTTF(
-                        "sa0:/data/font/pvf/cn0.pvf",
-                        20.0f,
-                        &merge_cn,
-                        chinese_ranges.Data))
+        // 单份字体、单张图集：OversampleH/V 设为 1，避免每字形横向 3 倍采样
+        // 把图集高度撑到 Vita 纹理上限以上
+        ImFontConfig main_cfg;
+        main_cfg.OversampleH = 1;
+        main_cfg.OversampleV = 1;
+        main_cfg.PixelSnapH = true;
+
+        const char* const font_candidates[] = {
+                "app0:/data/font_zh.ttf",
+                "ux0:/app/USAG00001/data/font_zh.ttf",
+                "sa0:/data/font/pvf/cn0.pvf",
+                "sa0:/data/font/pvf/ltn0.pvf",
+        };
+        bool font_loaded = false;
+        for (const char* font_path : font_candidates)
+        {
+            if (io.Fonts->AddFontFromFileTTF(
+                        font_path, 20.0f, &main_cfg, all_ranges.Data))
             {
-                // fall back to the latin font so the app still starts
-                io.Fonts->AddFontFromFileTTF(
-                        "sa0:/data/font/pvf/ltn0.pvf",
-                        20.0f,
-                        &merge_cn,
-                        chinese_ranges.Data);
+                pkgi_font_diag(fmt::format("FONT OK {}", font_path));
+                font_loaded = true;
+                break;
             }
+            pkgi_font_diag(fmt::format("FONT FAIL {}", font_path));
         }
-        // japanese kana only, used as a fallback for japanese titles
+        if (!font_loaded)
         {
-            static const ImWchar kana_base[] = {
-                    0x3040, 0x30FF, // hiragana + katakana
-                    0x31F0, 0x31FF, // katakana phonetic extensions
-                    0,
-            };
-            ImFontGlyphRangesBuilder builder;
-            builder.AddRanges(kana_base);
-            // japanese/kyuujitai kanji used by localized titles: merged after
-            // cn0.pvf so missing glyphs fall back to the japanese font
-            builder.AddText(PKGI_ZH_GLYPHS);
-            builder.BuildRanges(&kana_ranges);
-
-            ImFontConfig merge_kana;
-            merge_kana.MergeMode = true;
-            io.Fonts->AddFontFromFileTTF(
-                    "sa0:/data/font/pvf/jpn0.pvf",
-                    20.0f,
-                    &merge_kana,
-                    kana_ranges.Data);
-        }
-        // korean: merged last, only if the system ships a korean font.
-        // 只加载数据表里真正出现的字符，避免把整段韩文音节（1.1 万字）塞进
-        // 图集：那样会让图集高度逼近 Vita 纹理上限，反而导致大批字形缺失
-        {
-            static const ImWchar kr_base[] = {
-                    0x3130, 0x318F, // hangul compatibility jamo
-                    0,
-            };
-            ImVector<ImWchar> kr_ranges;
-            ImFontGlyphRangesBuilder builder;
-            builder.AddRanges(kr_base);
-            builder.AddText(PKGI_ZH_GLYPHS);
-            builder.BuildRanges(&kr_ranges);
-
-            ImFontConfig merge_kr;
-            merge_kr.MergeMode = true;
-            io.Fonts->AddFontFromFileTTF(
-                    "sa0:/data/font/pvf/kr0.pvf",
-                    20.0f,
-                    &merge_kr,
-                    kr_ranges.Data);
+            pkgi_font_diag("FONT ALL FAILED");
+            throw std::runtime_error("failed to load any ui font");
         }
 #endif
         io.Fonts->GetTexDataAsRGBA32((uint8_t**)&pixels, &width, &height);
         LOGF("字体图集尺寸: {}x{}", width, height);
+        pkgi_font_diag(fmt::format("FONT ATLAS {}x{}", width, height));
+        if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
+            pkgi_font_diag("FONT ATLAS OUT OF RANGE");
 #ifndef PKGI_SIMULATOR
         vita2d_texture* font_texture =
                 vita2d_create_empty_texture(width, height);
