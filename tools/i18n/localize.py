@@ -160,10 +160,13 @@ def main():
         if not os.path.exists(src):
             print('[skip] 缺少 %s' % src, file=sys.stderr)
             continue
-        with open(src, encoding='utf-8-sig') as fh:
-            rd = csv.reader(fh, delimiter='\t')
-            header = next(rd)
-            rows = list(rd)
+        # 按原始行保真处理：只替换 Name 字段，其余列与既有转义字符一律不动
+        with open(src, encoding='utf-8-sig', newline='') as fh:
+            text = fh.read()
+        ends_nl = text.endswith('\n')
+        lines = text.split('\n')
+        header = lines[0].split('\t')
+        rows = [ln.split('\t') for ln in lines[1:] if ln]
         ti = header.index('Title ID')
         ci = header.index('Content ID') if 'Content ID' in header else None
         ni = header.index('Name')
@@ -181,15 +184,21 @@ def main():
             new = None
 
             # 1) 命名库
-            hit = best_tid.get(row[ti]) if ti is not None and row[ti] else None
-            if not hit and ci is not None and row[ci]:
-                hit = best_cid.get(row[ci])
-            if not hit:
-                for s in ([row[oi]] if oi is not None and row[oi] else []) + [old, query]:
-                    w = zh_by_en.get(norm(s))
-                    if w:
-                        hit = w
-                        break
+            # DLC 表只认 Content ID 精确命中（否则会把母游戏名/别家 DLC 名套到 DLC 上）；
+            # 游戏表先按 Title ID 命中本体中文名，再退到英文名归一匹配。
+            hit = None
+            if fname == 'titles_psvdlcs.tsv':
+                if ci is not None and row[ci]:
+                    hit = best_cid.get(row[ci])
+            else:
+                if ti is not None and row[ti]:
+                    hit = best_tid.get(row[ti])
+                if not hit:
+                    for s in ([row[oi]] if oi is not None and row[oi] else []) + [old, query]:
+                        w = zh_by_en.get(norm(s))
+                        if w:
+                            hit = w
+                            break
             if hit:
                 new, stat['命名库'] = hit, stat['命名库'] + 1
             else:
@@ -211,9 +220,8 @@ def main():
 
         dest = os.path.join(args.out, fname)
         with open(dest, 'w', encoding='utf-8', newline='') as fh:
-            w = csv.writer(fh, delimiter='\t', quoting=csv.QUOTE_NONE, escapechar='\\', lineterminator='\n')
-            w.writerow(header)
-            w.writerows(rows)
+            body = '\n'.join(['\t'.join(header)] + ['\t'.join(r) for r in rows])
+            fh.write(body + ('\n' if ends_nl else ''))
 
         total = len(rows) - stat['保留原名']
         coverage[fname] = {
