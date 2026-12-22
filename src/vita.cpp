@@ -204,7 +204,7 @@ int pkgi_is_korean_char(const unsigned int c)
     return 0;
 }
 
-// \u7b80\u4f53\u4e2d\u6587\u5b57\u7b26\u5224\u5b9a
+// Simplified Chinese glyph selector: routed to the system cn0.pvf font.
 int pkgi_is_simplified_chinese_char(const unsigned int c)
 {
     unsigned int ch = c;
