@@ -42,6 +42,13 @@ TRIM_TAIL = re.compile(
     r'\s*[\(\（](Limited Edition|Demo|Trial|Bundle|PS Vita|PSP|Minis|PS one Classic|PS1|PS2 Classic|PS3)[\)\）]\s*$',
     re.I)
 TRIM_SUFFIX = re.compile(r'\s*-\s*(Minis|PSP|PS Vita)\s*$', re.I)
+# PSV/PSX 表常带地区/语言标记：(KOR) (DEU) (ENG) (French) (German store) (For PS3)
+REGION_SUFFIX = re.compile(
+    r'\s*[\(\（]\s*(?:KOR|DEU|ENG|JPN|USA|EUR|CHN|TWN|HKG|'
+    r'French|German|Spanish|Italian|Russian|Dutch|Portuguese|Korean|Chinese|Japanese|English|'
+    r'For PS3|For PS4|PS one Classic|PSOne Classic|PS3|PS4|PSP|PS Vita)[^)\）]*[\)\）]\s*$',
+    re.I)
+REGION_TAIL = re.compile(r'\s*[-–]\s*(?:Europe|Japan|USA|Asia|Korea|China)\s*(?:Version|Edition)?\s*$', re.I)
 VERSION = re.compile(r'\s*[\(（]\s*\d+(\.\d+)*\s*[\)）]\s*$')
 TRADEMARK = re.compile(r'[\u2122\u00ae\u00a9]')
 
@@ -63,6 +70,12 @@ def clean_query(s):
     s = clean(s)
     s = TRIM_TAIL.sub('', s)
     s = TRIM_SUFFIX.sub('', s)
+    for _ in range(3):
+        before = s
+        s = REGION_SUFFIX.sub('', s)
+        s = REGION_TAIL.sub('', s)
+        if s == before:
+            break
     return re.sub(r'\s+', ' ', s).strip()
 
 
@@ -144,6 +157,12 @@ def main():
     p = os.path.join(BASE, 'data', 'wiki_zh.json')
     if os.path.exists(p):
         wiki = {k: v['zh'] if isinstance(v, dict) else v for k, v in json.load(open(p, encoding='utf-8')).items()}
+    # 归一化索引：容忍原文与列表里的写法差异（大小写、括号版本标记、标点）
+    wiki_norm = {}
+    for k, v in wiki.items():
+        nk = norm(k)
+        if nk and nk not in wiki_norm:
+            wiki_norm[nk] = v
 
     bgm = {}
     p = os.path.join(BASE, 'data', 'bgm_cand.json')
@@ -204,6 +223,15 @@ def main():
             else:
                 # 2) 维基跨语言
                 w = wiki.get(query) or wiki.get(clean(old))
+                if not w:
+                    # 归一化兜底：原名数字必须在译名里出现，防止张冠李戴
+                    nq = norm(query)
+                    cand = wiki_norm.get(nq)
+                    if cand:
+                        qn = set(NUM.findall(nq))
+                        qn = {n for n in qn if n not in ('0', '1')}
+                        if not qn or any(n in cand for n in qn):
+                            w = cand
                 if w:
                     new, stat['维基跨语言'] = to_simplified(w), stat['维基跨语言'] + 1
                 else:
