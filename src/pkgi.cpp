@@ -1869,6 +1869,38 @@ int main()
         io.Fonts->GetTexDataAsRGBA32((uint8_t**)&pixels, &width, &height);
         LOGF("字体图集尺寸: {}x{}", width, height);
         pkgi_font_diag(fmt::format("FONT ATLAS {}x{}", width, height));
+        {
+            ImFont* main_font =
+                    io.Fonts->Fonts.Size > 0 ? io.Fonts->Fonts[0] : nullptr;
+            pkgi_font_diag(fmt::format(
+                    "FONT GLYPHS {} ranges {}",
+                    main_font ? static_cast<int>(main_font->Glyphs.Size) : -1,
+                    static_cast<int>(all_ranges.Size)));
+            static const ImWchar probes[] = {
+                    0x6E38, 0x620F, 0x4E0B, 0x8F7D, 0x8BBE,
+                    0x7F6E, 0x4E2D, 0x6587, 0xFF1A, 0x0041};
+            for (auto probe : probes)
+            {
+                const ImFontGlyph* glyph =
+                        main_font ? main_font->FindGlyphNoFallback(probe)
+                                  : nullptr;
+                pkgi_font_diag(fmt::format(
+                        "FONT G U+{:04X} {} adv {:.1f}",
+                        static_cast<unsigned>(probe),
+                        glyph ? "ok" : "MISS",
+                        glyph ? glyph->AdvanceX : -1.0f));
+            }
+            const long total_px =
+                    static_cast<long>(width) * static_cast<long>(height);
+            long nonzero = 0;
+            const uint8_t* alpha_bytes =
+                    reinterpret_cast<const uint8_t*>(pixels);
+            for (long i = 0; i < total_px; ++i)
+                if (alpha_bytes[i * 4 + 3])
+                    ++nonzero;
+            pkgi_font_diag(
+                    fmt::format("FONT TEX nz {} total {}", nonzero, total_px));
+        }
         if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
             pkgi_font_diag("FONT ATLAS OUT OF RANGE");
 #ifndef PKGI_SIMULATOR
