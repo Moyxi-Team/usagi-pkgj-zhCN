@@ -1732,6 +1732,7 @@ int main()
         avail_height = VITA_HEIGHT - 3 * (font_height + PKGI_MAIN_HLINE_EXTRA);
         bottom_y = VITA_HEIGHT - 2 * font_height - PKGI_MAIN_ROW_PADDING;
 
+        pkgi_sync_all_builtin_dbs(pkgi_get_config_folder());
         pkgi_open_db();
 
         browse_view = std::make_unique<BrowseView>(
