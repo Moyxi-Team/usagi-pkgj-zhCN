@@ -110,6 +110,41 @@ bool pkgi_sync_builtin_db(Mode mode, const std::string& dest)
 }
 }
 
+// 判断某个模式是否自带随包中文表（只有这 4 个模式在 VPK data 目录内）
+static bool pkgi_mode_has_builtin_db(Mode mode)
+{
+    switch (mode)
+    {
+    case ModeGames:
+    case ModeDlcs:
+    case ModePspGames:
+    case ModePsxGames:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// 启动时把 VPK 内置的中文表一次性铺到目标目录，
+// 这样四个页签首次进入就有列表，不需要用户手动刷新
+void pkgi_sync_all_builtin_dbs(const std::string& dbPath)
+{
+    if (!pkgi_use_builtin_db)
+        return;
+
+    static const Mode modes[] = {
+            ModeGames, ModeDlcs, ModePspGames, ModePsxGames};
+    for (auto mode : modes)
+    {
+        const auto dest =
+                fmt::format("{}/{}", dbPath, pkgi_mode_to_file_name(mode));
+        if (pkgi_sync_builtin_db(mode, dest))
+            LOGF("内置中文表就绪: {}", dest);
+        else
+            LOGF("内置中文表不可用（已阻止在线覆盖）: {}", dest);
+    }
+}
+
 namespace
 {
 std::vector<const char*> pkgi_split_row(char** pptr, const char* end)
@@ -323,6 +358,16 @@ void TitleDatabase::update(Mode mode, Http* http, const std::string& update_url)
     if (pkgi_sync_builtin_db(mode, builtin_target))
     {
         // 已使用内置中文数据库，跳过在线下载
+        db_total = 1;
+        db_size = 1;
+        return;
+    }
+
+    // 中文版开启内置库时，绝不允许在线英文表覆盖汉化表：即使内置表读取
+    // 失败也直接返回，宁可提示刷新失败，也不要把中文改回英文
+    if (pkgi_use_builtin_db && pkgi_mode_has_builtin_db(mode))
+    {
+        LOGF("内置中文表不可用，已阻止在线库覆盖: {}", builtin_target);
         db_total = 1;
         db_size = 1;
         return;
