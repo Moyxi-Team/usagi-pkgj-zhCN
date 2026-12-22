@@ -1015,8 +1015,14 @@ void pkgi_draw_rect(int x, int y, int w, int h, uint32_t color)
             (float)x, (float)y, (float)w, (float)h, VITA_COLOR(color));
 }
 
+extern int pkgi_ui_text_draw(
+        int x, int y, uint32_t color, float scale, const char* text);
+extern int pkgi_ui_text_width(float scale, const char* text);
+
 void pkgi_draw_text(int x, int y, uint32_t color, const char* text)
 {
+    if (pkgi_ui_text_draw(x, y, color, 1.f, text))
+        return;
     vita2d_pgf_draw_text(g_font, x, y + 20, VITA_COLOR(color), 1.f, text);
 }
 
@@ -1030,6 +1036,8 @@ void pkgi_draw_text_scale(int x, int y, uint32_t color, const char* text, float 
             static_cast<uint8_t>((color >> 8) & 0xff),
             static_cast<uint8_t>((color >> 16) & 0xff),
             alpha);
+    if (pkgi_ui_text_draw(x, y, color, scale, text))
+        return;
     vita2d_pgf_draw_text(
             g_font,
             x,
@@ -1041,6 +1049,9 @@ void pkgi_draw_text_scale(int x, int y, uint32_t color, const char* text, float 
 
 int pkgi_text_width(const char* text)
 {
+    const int ui_width = pkgi_ui_text_width(1.f, text);
+    if (ui_width > 0)
+        return ui_width;
     return vita2d_pgf_text_width(g_font, 1.f, text);
 }
 

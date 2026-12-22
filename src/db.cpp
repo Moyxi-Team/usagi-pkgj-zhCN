@@ -154,27 +154,28 @@ std::vector<const char*> pkgi_split_row(char** pptr, const char* end)
     auto& ptr = *pptr;
 
     std::vector<const char*> result;
-    while (ptr != end && *ptr != '\n')
+    while (ptr != end && *ptr != '\n' && *ptr != '\r')
     {
         const char* field = ptr;
-        while (ptr != end && *ptr != '\t' && *ptr != '\r')
+        while (ptr != end && *ptr != '\t' && *ptr != '\r' && *ptr != '\n')
             ++ptr;
-        if (ptr == end)
-        {
-            result.push_back(field);
-            break;
-        }
-        *ptr++ = 0;
+
+        // 行尾可能是 CRLF、LF 或 CR，均视为该行结束；缺失 CR 时旧逻辑会把
+        // 整个文件当成一行解析（表现为只有 1 条数据）。
+        const char delim = (ptr == end) ? '\0' : *ptr;
+
+        if (ptr != end)
+            *ptr++ = 0;
+
         result.push_back(field);
 
-        if (ptr == end)
-        {
-            result.push_back(field);
+        if (delim == '\0' || delim == '\r' || delim == '\n')
             break;
-        }
     }
-    while (ptr != end && *ptr++ != '\n')
-        ;
+
+    if (ptr != end && *ptr == '\n')
+        ++ptr;
+
     return result;
 }
 

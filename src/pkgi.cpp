@@ -116,6 +116,14 @@ bool runtime_install_queued = false;
 std::string content_to_refresh;
 void pkgi_reload();
 
+// UI 字体（ImGui 图集）在 vita2d 绘制层的复用句柄。
+// 系统 PGF 图集只有 512x512，跨列表滚动时字形很快耗尽，随后新字符直接
+// 不绘制（表现为缺字）；这里改用 2048 宽的 ImGui 图集绘制文本。
+static ImFont* g_ui_font = nullptr;
+#ifndef PKGI_SIMULATOR
+static vita2d_texture* g_ui_font_texture = nullptr;
+#endif
+
 struct PendingLiveAreaInstall
 {
     int type;
@@ -1914,6 +1922,8 @@ int main()
                 texture_data[y * stride + x] = pixels[y * width + x];
 
         io.Fonts->TexID = font_texture;
+        g_ui_font_texture = font_texture;
+        g_ui_font = io.Fonts->Fonts.Size > 0 ? io.Fonts->Fonts[0] : nullptr;
 #else // PKGI_SIMULATOR
         io.Fonts->TexID = reinterpret_cast<ImTextureID>(
                 sim_create_font_texture(pixels, width, height));
@@ -2271,4 +2281,136 @@ int main()
 
     LOG("Usagi PKGj shutting down");
     pkgi_end();
+}
+
+// ---------------------------------------------------------------------------
+// Text drawing on top of the ImGui font atlas.
+// The system PGF atlas in libvita2d is a fixed 512x512 texture and is never
+// evicted, so after a few list pages new glyphs fail to fit and are silently
+// skipped (missing characters). The ImGui atlas is 2048 wide and already
+// contains every glyph we need, so draw UI text from it instead.
+// ---------------------------------------------------------------------------
+
+static int pkgi_ui_utf8_decode(const char* s, unsigned int* out)
+{
+    const unsigned char* p = reinterpret_cast<const unsigned char*>(s);
+    if (p[0] < 0x80)
+    {
+        *out = p[0];
+        return 1;
+    }
+    if ((p[0] & 0xe0) == 0xc0 && (p[1] & 0xc0) == 0x80)
+    {
+        *out = ((p[0] & 0x1fu) << 6) | (p[1] & 0x3fu);
+        return 2;
+    }
+    if ((p[0] & 0xf0) == 0xe0 && (p[1] & 0xc0) == 0x80 &&
+        (p[2] & 0xc0) == 0x80)
+    {
+        *out = ((p[0] & 0x0fu) << 12) | ((p[1] & 0x3fu) << 6) | (p[2] & 0x3fu);
+        return 3;
+    }
+    if ((p[0] & 0xf8) == 0xf0 && (p[1] & 0xc0) == 0x80 &&
+        (p[2] & 0xc0) == 0x80 && (p[3] & 0xc0) == 0x80)
+    {
+        *out = ((p[0] & 0x07u) << 18) | ((p[1] & 0x3fu) << 12) |
+               ((p[2] & 0x3fu) << 6) | (p[3] & 0x3fu);
+        return 4;
+    }
+    *out = p[0];
+    return 1;
+}
+
+int pkgi_ui_text_width(float scale, const char* text)
+{
+    if (!g_ui_font || !text || scale <= 0.f)
+        return 0;
+
+    float width = 0.f;
+    for (const char* s = text; *s;)
+    {
+        unsigned int c = 0;
+        const int len = pkgi_ui_utf8_decode(s, &c);
+        if (len <= 0)
+            break;
+        s += len;
+        if (c == '\n')
+            break;
+        const ImFontGlyph* glyph =
+                g_ui_font->FindGlyphNoFallback(static_cast<ImWchar>(c));
+        if (glyph)
+            width += glyph->AdvanceX;
+    }
+    return static_cast<int>(width * scale + 0.5f);
+}
+
+int pkgi_ui_text_draw(
+        int x, int y, uint32_t color, float scale, const char* text)
+{
+#ifndef PKGI_SIMULATOR
+    if (!g_ui_font || !g_ui_font_texture || !text || scale <= 0.f)
+        return 0;
+
+    const float tex_w =
+            static_cast<float>(vita2d_texture_get_width(g_ui_font_texture));
+    const float tex_h =
+            static_cast<float>(vita2d_texture_get_height(g_ui_font_texture));
+    if (tex_w <= 0.f || tex_h <= 0.f)
+        return 0;
+
+    // pkgi colors are 0x00BBGGRR, vita2d tint expects the same layout with
+    // alpha in the high byte.
+    const unsigned int tint = 0xff000000u | (color & 0x00ffffffu);
+    const float baseline = static_cast<float>(y) + 20.f * scale;
+
+    float pen_x = static_cast<float>(x);
+    for (const char* s = text; *s;)
+    {
+        unsigned int c = 0;
+        const int len = pkgi_ui_utf8_decode(s, &c);
+        if (len <= 0)
+            break;
+        s += len;
+        if (c == '\n')
+            break;
+
+        const ImFontGlyph* glyph =
+                g_ui_font->FindGlyphNoFallback(static_cast<ImWchar>(c));
+        if (!glyph)
+            continue;
+
+        const float u0 = glyph->U0 * tex_w;
+        const float v0 = glyph->V0 * tex_h;
+        const float uw = (glyph->U1 - glyph->U0) * tex_w;
+        const float uh = (glyph->V1 - glyph->V0) * tex_h;
+
+        if (uw > 0.f && uh > 0.f)
+        {
+            const float w = (glyph->X1 - glyph->X0) * scale;
+            const float h = (glyph->Y1 - glyph->Y0) * scale;
+            vita2d_draw_texture_tint_part_scale(
+                    g_ui_font_texture,
+                    pen_x + glyph->X0 * scale,
+                    baseline + glyph->Y0 * scale,
+                    u0,
+                    v0,
+                    uw,
+                    uh,
+                    w / uw,
+                    h / uh,
+                    tint);
+        }
+
+        pen_x += glyph->AdvanceX * scale;
+    }
+
+    return 1;
+#else
+    (void)x;
+    (void)y;
+    (void)color;
+    (void)scale;
+    (void)text;
+    return 0;
+#endif
 }
