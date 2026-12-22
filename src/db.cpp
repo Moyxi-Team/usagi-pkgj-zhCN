@@ -1,5 +1,7 @@
 #include "db.hpp"
 
+#include <cstdio>
+
 #include "file.hpp"
 #include "pkgi.hpp"
 #include "sha256.hpp"
@@ -610,6 +612,20 @@ void TitleDatabase::reload(
             { return lower(a, b, sort_by, sort_order); });
 
     LOGF("Database loaded: {}/{} items", db.size(), _title_count);
+
+#ifndef PKGI_SIMULATOR
+    if (FILE* df = fopen("ux0:/data/usagi_diag.log", "a"))
+    {
+        fprintf(
+                df,
+                "DB mode=%s count=%u total=%u filter=0x%X\n",
+                pkgi_mode_to_file_name(mode),
+                static_cast<unsigned>(db.size()),
+                static_cast<unsigned>(_title_count),
+                static_cast<unsigned>(region_filter));
+        fclose(df);
+    }
+#endif
 }
 
 void TitleDatabase::get_update_status(uint32_t* updated, uint32_t* total)
