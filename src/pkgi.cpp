@@ -1866,16 +1866,18 @@ int main()
                     &merge_kana,
                     kana_ranges.Data);
         }
-        // korean: merged last, only if the system ships a korean font
+        // korean: merged last, only if the system ships a korean font.
+        // 只加载数据表里真正出现的字符，避免把整段韩文音节（1.1 万字）塞进
+        // 图集：那样会让图集高度逼近 Vita 纹理上限，反而导致大批字形缺失
         {
             static const ImWchar kr_base[] = {
                     0x3130, 0x318F, // hangul compatibility jamo
-                    0xAC00, 0xD7AF, // hangul syllables
                     0,
             };
             ImVector<ImWchar> kr_ranges;
             ImFontGlyphRangesBuilder builder;
             builder.AddRanges(kr_base);
+            builder.AddText(PKGI_ZH_GLYPHS);
             builder.BuildRanges(&kr_ranges);
 
             ImFontConfig merge_kr;
@@ -1888,6 +1890,7 @@ int main()
         }
 #endif
         io.Fonts->GetTexDataAsRGBA32((uint8_t**)&pixels, &width, &height);
+        LOGF("字体图集尺寸: {}x{}", width, height);
 #ifndef PKGI_SIMULATOR
         vita2d_texture* font_texture =
                 vita2d_create_empty_texture(width, height);
