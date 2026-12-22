@@ -2363,6 +2363,37 @@ int pkgi_ui_text_draw(
     const unsigned int tint = 0xff000000u | (color & 0x00ffffffu);
     const float baseline = static_cast<float>(y) + 20.f * scale;
 
+    // The atlas used here stores glyph boxes in a Y-down convention, so
+    // "baseline + Y0" lands the ink well below the y the callers pass in (they
+    // treat y as the TOP of the text, which is how every layout constant in
+    // this codebase is written).  Measure the ink top of this very run and pull
+    // the whole run up by that amount, so the ink starts at y regardless of the
+    // atlas convention.
+    float ink_top  = 0.f;
+    bool  have_ink = false;
+    for (const char* s = text; *s;)
+    {
+        unsigned int c = 0;
+        const int len = pkgi_ui_utf8_decode(s, &c);
+        if (len <= 0)
+            break;
+        s += len;
+        if (c == '\n')
+            break;
+        const ImFontGlyph* glyph =
+                g_ui_font->FindGlyphNoFallback(static_cast<ImWchar>(c));
+        if (!glyph)
+            continue;
+        const float top = (20.f + glyph->Y0) * scale;
+        if (!have_ink || top < ink_top)
+        {
+            ink_top  = top;
+            have_ink = true;
+        }
+    }
+    if (!have_ink)
+        return 1;
+
     float pen_x = static_cast<float>(x);
     for (const char* s = text; *s;)
     {
@@ -2391,7 +2422,7 @@ int pkgi_ui_text_draw(
             vita2d_draw_texture_tint_part_scale(
                     g_ui_font_texture,
                     pen_x + glyph->X0 * scale,
-                    baseline + glyph->Y0 * scale,
+                    baseline + glyph->Y0 * scale - ink_top,
                     u0,
                     v0,
                     uw,
