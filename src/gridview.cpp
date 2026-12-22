@@ -51,6 +51,10 @@ constexpr float kMargin = 8.f;
 constexpr float kGap = 12.f;
 
 constexpr ImU32 kSelBorderCol   = IM_COL32(90, 160, 255, 220);
+// Selected cell: the caption sits on a filled highlight band so the selection
+// clearly covers the title text instead of only outlining the whole cell.
+constexpr ImU32 kSelTitleBgCol  = IM_COL32(90, 160, 255, 255);
+constexpr ImU32 kSelTitleCol    = IM_COL32(8, 14, 32, 255);
 constexpr ImU32 kCellBgCol      = IM_COL32(18, 22, 40, 220);
 constexpr ImU32 kCellBorderCol  = IM_COL32(70, 80, 110, 255);
 constexpr ImU32 kTitleCol       = IM_COL32(255, 255, 255, 255);
@@ -359,15 +363,28 @@ void draw_cell(
 
     const std::string title = truncate_to_width(item->name, cell_w - 4.f);
     const ImVec2 tsz         = ImGui::CalcTextSize(title.c_str());
+    const ImVec2 title_min(
+            cell_min.x + (cell_w - tsz.x) * 0.5f, cov_max.y + 2.f);
+    const ImVec2 title_max(title_min.x + tsz.x, title_min.y + tsz.y);
+
+    if (selected)
+        dl->AddRectFilled(
+                ImVec2(title_min.x - 3.f, title_min.y - 1.f),
+                ImVec2(title_max.x + 3.f, title_max.y + 1.f),
+                kSelTitleBgCol,
+                3.f);
+
     dl->AddText(
-            ImVec2(cell_min.x + (cell_w - tsz.x) * 0.5f, cov_max.y + 2.f),
-            kTitleCol,
+            title_min,
+            selected ? kSelTitleCol : kTitleCol,
             title.c_str());
 
     if (selected)
         dl->AddRect(
                 cell_min,
-                ImVec2(cell_min.x + cell_w, cell_min.y + cell_h),
+                ImVec2(
+                        cell_min.x + cell_w,
+                        std::max(cell_min.y + cell_h, title_max.y + 2.f)),
                 kSelBorderCol,
                 4.f,
                 0,
