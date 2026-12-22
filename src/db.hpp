@@ -136,3 +136,6 @@ GameRegion pkgi_get_region(const std::string& titleid);
 
 // true 时优先使用随包内置的中文数据库
 extern bool pkgi_use_builtin_db;
+
+// 启动时把内置中文表全量铺到数据库目录；dbPath 通常是配置目录
+void pkgi_sync_all_builtin_dbs(const std::string& dbPath);
