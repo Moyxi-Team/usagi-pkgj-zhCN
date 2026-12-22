@@ -15,3 +15,6 @@ __pycache__/
 tools/i18n/data/incoming/
 reports/*.tmp
 deps_local.cmake
+
+# localize.py 每次运行的完整缺口清单（1MB+，不入库，coverage.json 已入库）
+reports/gaps.tsv
