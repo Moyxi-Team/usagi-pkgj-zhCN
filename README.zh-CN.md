@@ -21,10 +21,10 @@ PS Vita 上用来浏览、下载 PKG 内容（游戏 / DLC / 主题 / PSP / PSX�
 
 | 数据表 | 条目数 | 含中文名 | 覆盖率 |
 | --- | ---: | ---: | ---: |
-| `titles_psvgames.tsv`（PSV 游戏） | 3,877 | 3,656 | **94.3%** |
-| `titles_pspgames.tsv`（PSP 游戏） | 2,463 | 1,892 | **76.8%** |
+| `titles_psvgames.tsv`（PSV 游戏） | 3,877 | 3,658 | **94.4%** |
+| `titles_pspgames.tsv`（PSP 游戏） | 2,463 | 1,892 | 76.8% |
 | `titles_psxgames.tsv`（PS1 游戏） | 1,668 | 326 | 19.5% |
-| `titles_psvdlcs.tsv`（PSV DLC） | 21,877 | 1,192 | 5.4% |
+| `titles_psvdlcs.tsv`（PSV DLC） | 21,877 | 11,175 | 51.1% |
 
 DLC 与 PSX 大量条目是欧美商店的季节包、皮肤包、扩展包，社区没有公认中文名，**保留原名而不是硬造或机翻**——这是本项目的硬规则。
 

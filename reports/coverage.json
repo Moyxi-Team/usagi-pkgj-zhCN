@@ -1,0 +1,41 @@
+{
+  "titles_psvgames.tsv": {
+    "entries": 3877,
+    "translated": 3665,
+    "ratio": 94.5,
+    "detail": {
+      "已是中文": 3656,
+      "保留原名": 212,
+      "维基跨语言": 7,
+      "命名库": 2
+    }
+  },
+  "titles_psvdlcs.tsv": {
+    "entries": 21877,
+    "translated": 11175,
+    "ratio": 51.1,
+    "detail": {
+      "已是中文": 11175,
+      "保留原名": 10702
+    }
+  },
+  "titles_pspgames.tsv": {
+    "entries": 2463,
+    "translated": 1901,
+    "ratio": 77.2,
+    "detail": {
+      "已是中文": 1892,
+      "保留原名": 562,
+      "维基跨语言": 9
+    }
+  },
+  "titles_psxgames.tsv": {
+    "entries": 1668,
+    "translated": 326,
+    "ratio": 19.5,
+    "detail": {
+      "保留原名": 1342,
+      "已是中文": 326
+    }
+  }
+}

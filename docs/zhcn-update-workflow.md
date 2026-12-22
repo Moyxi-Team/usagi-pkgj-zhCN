@@ -71,6 +71,35 @@ cd build && ninja UsagiPKGJ.vpk
 
 按 `UsagiPKGj_v<版本>（黑商店封面网格版_中文名取自NPS_修正译名）.vpk` 命名后发 Release。
 
+### ⑥ 从本机 NPS Browser 缓存导入日文标题译名
+
+本机 `nps.cache` 是设备端黑商店显示名的来源，日服条目的中文名以它为准。缓存里改好名字后，把结果同步成命名库增量，再重跑 `localize.py`，四表才会跟着更新。
+
+```powershell
+# Windows 侧；改缓存前后都必须关闭 NPS Browser 0.95.exe
+powershell -ExecutionPolicy Bypass -File tools\i18n\import_nps_cache.ps1 `
+    -Cache "D:\NPS0.95\nps.cache" -Out nps_dump.tsv
+```
+
+```bash
+python merge_names_db.py --dump nps_dump.tsv --map ../docs/nps-jp-zh-20261222.tsv --dry-run
+python merge_names_db.py --dump nps_dump.tsv --map ../docs/nps-jp-zh-20261222.tsv
+python localize.py && python check_tsv.py
+```
+
+要点：
+
+| 项 | 规则 |
+| --- | --- |
+| 键选择 | 本体写 `tid`（Title ID）；DLC / 更新 / 主题 / 头像一律写 `cid`（Content ID）。`titles_psvdlcs.tsv` 只认 Content ID 精确命中，写 `tid` 或让脚本按英文名回退会把母游戏名套到 DLC 上 |
+| 映射表列 | 至少 `TitleId`、`Pkg`、`中文名` 三列；`Pkg` 用于与缓存条目一对一，避免同一 TitleId 下多条 DLC 串名 |
+| 只改 Name | `localize.py` 按原行 `split('\t')` 保真替换，跑完用 `git diff --stat` 核对，除预期条目外不应有其他变化 |
+| 缓存回写 | 缓存里有内存旧值，改文件前后都要确认 `NPS Browser 0.95.exe` 已退出，否则改动会被回写覆盖 |
+
+已知限制：表里「已是中文」的行不会因为命名库更新而改写（`localize.py` 遇到中文名直接跳过）。要让旧译名被新译名覆盖，只能手工改那一行，或把该行 Name 复原为原名后重跑。
+
+历史映射留档：`docs/nps-jp-zh-20261222.tsv`（1,566 条，列为 `TitleId` / `Pkg` / `原日文名` / `中文名`）。
+
 ## 人工补名的三种情况
 
 `reports/gaps.tsv` 拿到后，只对**确实存在通行中文名**的条目补：
@@ -99,3 +128,14 @@ cd build && ninja UsagiPKGJ.vpk
 | 大量名称变回英文 | `assets/data` 没被重新生成 | 确认 `localize.py --out` 指向 `assets/data` |
 | 设备上列表空白 | VPK 里没打进 data 表 | `unzip -l UsagiPKGJ.vpk | grep data/` |
 | 中文显示成方块 | 系统字体 `sa0:/data/font/cn0.pvf` 缺失 | 恢复系统字体，或检查 `src/zh_glyphs.hpp` 字形表 |
+| DLC 中文名没生效 | 命名库里写成了 `tid` 键，或 Content ID 与表内不一致 | 改成 `cid` 键；`grep <ContentID> assets/data/titles_psvdlcs.tsv` 核对是否同一条 |
+| 繁体字混进简体表 | 没装 opencc，`localize.py` 提示"跳过繁简转换" | `pip install opencc-python-reimplemented` 后重跑 |
+| 改完缓存又变回日文 | NPS Browser 仍在运行，退出时把内存旧缓存写回 | 关闭 `NPS Browser 0.95.exe` 后再改 `nps.cache` |
+
+## 数据快照
+
+| 日期 | 来源 | 命名库变更 | psvgames | psvdlcs | pspgames | psxgames |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | NPS 缓存全量同步 + 日文标题精译 1,566 条 | +1,566（新增 50 / 覆盖 1,516） | 94.4% | 51.1% | 76.8% | 19.5% |
+
+> 覆盖率按 `check_tsv.py` 统计口径；`titles_pspgames.tsv` 长期低于 90% 阈值，属既有缺口，非某次更新引入。
