@@ -113,6 +113,14 @@ bool pkgi_file_exists(const std::string& path)
     return stat(path.c_str(), &s) == 0;
 }
 
+int64_t pkgi_get_size(const char* path)
+{
+    struct stat s;
+    if (stat(path, &s) != 0)
+        return -1;
+    return static_cast<int64_t>(s.st_size);
+}
+
 void pkgi_rename(const std::string& from, const std::string& to)
 {
     int res = rename(from.c_str(), to.c_str());
