@@ -1784,6 +1784,10 @@ int main()
             builder.BuildRanges(&ranges);
         };
 
+        // keep the atlas at a width vita2d can allocate; characters are packed
+        // by rows so the height grows instead
+        io.Fonts->TexDesiredWidth = 2048;
+
         ImVector<ImWchar> latin_ranges;
         ImVector<ImWchar> chinese_ranges;
         ImVector<ImWchar> kana_ranges;
@@ -1809,9 +1813,15 @@ int main()
             builder.AddChar(0x25A1); // square
             static const ImWchar extra_ranges[] = {
                     0x00A0, 0x00FF, // latin-1 supplement
+                    0x0100, 0x017F, // latin extended-a (ā ī ō ū)
+                    0x0300, 0x03FF, // greek (Η Σ Ω etc.)
                     0x2000, 0x206F, // general punctuation
                     0x2122, 0x2122, // trademark sign
+                    0x24B6, 0x24E9, // circled latin letters (Ⓡ)
                     0x25A0, 0x25FF, // geometric shapes
+                    0x3000, 0x303F, // cjk punctuation
+                    0x3010, 0x301F, // 〔〕
+                    0xFF00, 0xFFEF, // fullwidth forms
                     0,
             };
             builder.AddRanges(extra_ranges);
@@ -1842,6 +1852,9 @@ int main()
             };
             ImFontGlyphRangesBuilder builder;
             builder.AddRanges(kana_base);
+            // japanese/kyuujitai kanji used by localized titles: merged after
+            // cn0.pvf so missing glyphs fall back to the japanese font
+            builder.AddText(PKGI_ZH_GLYPHS);
             builder.BuildRanges(&kana_ranges);
 
             ImFontConfig merge_kana;
@@ -1851,6 +1864,26 @@ int main()
                     20.0f,
                     &merge_kana,
                     kana_ranges.Data);
+        }
+        // korean: merged last, only if the system ships a korean font
+        {
+            static const ImWchar kr_base[] = {
+                    0x3130, 0x318F, // hangul compatibility jamo
+                    0xAC00, 0xD7AF, // hangul syllables
+                    0,
+            };
+            ImVector<ImWchar> kr_ranges;
+            ImFontGlyphRangesBuilder builder;
+            builder.AddRanges(kr_base);
+            builder.BuildRanges(&kr_ranges);
+
+            ImFontConfig merge_kr;
+            merge_kr.MergeMode = true;
+            io.Fonts->AddFontFromFileTTF(
+                    "sa0:/data/font/pvf/kr0.pvf",
+                    20.0f,
+                    &merge_kr,
+                    kr_ranges.Data);
         }
 #endif
         io.Fonts->GetTexDataAsRGBA32((uint8_t**)&pixels, &width, &height);
