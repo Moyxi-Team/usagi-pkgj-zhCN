@@ -204,6 +204,21 @@ int pkgi_is_korean_char(const unsigned int c)
     return 0;
 }
 
+// \u7b80\u4f53\u4e2d\u6587\u5b57\u7b26\u5224\u5b9a
+int pkgi_is_simplified_chinese_char(const unsigned int c)
+{
+    unsigned int ch = c;
+    if (0x3000 <= ch && ch <= 0x303f)
+        return 1;
+    if (0x4e00 <= ch && ch <= 0x9fff)
+        return 1;
+    if (0xf900 <= ch && ch <= 0xfaff)
+        return 1;
+    if (0xff00 <= ch && ch <= 0xffef)
+        return 1;
+    return 0;
+}
+
 int pkgi_is_japanese_char(const unsigned int c)
 {
     unsigned short ch = c;
@@ -692,13 +707,15 @@ void pkgi_start(void)
     }
 
     vita2d_init_advanced(4 * 1024 * 1024);
-    vita2d_system_pgf_config pgf_confs[4] = {
+    vita2d_system_pgf_config pgf_confs[6] = {
+            {SCE_FONT_LANGUAGE_CHINESE, pkgi_is_simplified_chinese_char},
             {SCE_FONT_LANGUAGE_JAPANESE, pkgi_is_japanese_char},
             {SCE_FONT_LANGUAGE_KOREAN, pkgi_is_korean_char},
             {SCE_FONT_LANGUAGE_LATIN, pkgi_is_latin_char},
             {SCE_FONT_LANGUAGE_DEFAULT, NULL},
     };
-    g_font = vita2d_load_system_pgf(3, pgf_confs);
+    g_font = vita2d_load_system_pgf(5, pgf_confs);
+    LOGF("system font: {}", g_font ? "ok" : "failed");
 
     g_time = sceKernelGetProcessTimeWide();
 
