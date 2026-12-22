@@ -167,6 +167,7 @@ vita_create_vpk(${VITA_VPK_NAME}.vpk ${VITA_TITLEID} eboot.bin
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvdlcs.tsv data/titles_psvdlcs.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_pspgames.tsv data/titles_pspgames.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psxgames.tsv data/titles_psxgames.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/font_zh.ttf data/font_zh.ttf
 )
 
 add_custom_target(send
