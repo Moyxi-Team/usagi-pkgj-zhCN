@@ -156,13 +156,11 @@ configure_file(
    assets/sce_sys/livearea/contents/template.xml
 )
 
-vita_create_vpk(${VITA_VPK_NAME}.vpk ${VITA_TITLEID} eboot.bin
-  VERSION 0${VITA_VERSION}
-  NAME ${VITA_APP_NAME}
-  FILE assets/sce_sys/icon0.png sce_sys/icon0.png
-       assets/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
-       assets/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
-       ${CMAKE_CURRENT_BINARY_DIR}/assets/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
+# 中文数据表与中文字体：默认打进 VPK（安装即全汉化）；
+# 设置了环境变量 PKGJ_BARE 时不再内置，改为从 ux0 数据包读取。
+set(PKGI_VPK_DATA_FILES)
+if(NOT DEFINED ENV{PKGJ_BARE})
+  list(APPEND PKGI_VPK_DATA_FILES
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvgames.tsv data/titles_psvgames.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvdlcs.tsv data/titles_psvdlcs.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvdemos.tsv data/titles_psvdemos.tsv
@@ -172,6 +170,17 @@ vita_create_vpk(${VITA_VPK_NAME}.vpk ${VITA_TITLEID} eboot.bin
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_pspdlcs.tsv data/titles_pspdlcs.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psxgames.tsv data/titles_psxgames.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/font_zh.ttf data/font_zh.ttf
+  )
+endif()
+
+vita_create_vpk(${VITA_VPK_NAME}.vpk ${VITA_TITLEID} eboot.bin
+  VERSION 0${VITA_VERSION}
+  NAME ${VITA_APP_NAME}
+  FILE assets/sce_sys/icon0.png sce_sys/icon0.png
+       assets/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
+       assets/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
+       ${CMAKE_CURRENT_BINARY_DIR}/assets/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
+       ${PKGI_VPK_DATA_FILES}
 )
 
 add_custom_target(send

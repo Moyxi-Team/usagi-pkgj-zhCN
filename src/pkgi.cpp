@@ -1853,6 +1853,8 @@ int main()
         const char* const font_candidates[] = {
                 "app0:/data/font_zh.ttf",
                 "ux0:/app/USAG00001/data/font_zh.ttf",
+                "ux0:usagi-pkgj/zhcn_data/font_zh.ttf",
+                "ux0:usagi-pkgj/font_zh.ttf",
                 "sa0:/data/font/pvf/cn0.pvf",
                 "sa0:/data/font/pvf/ltn0.pvf",
         };

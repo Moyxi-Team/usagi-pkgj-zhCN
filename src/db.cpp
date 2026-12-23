@@ -76,10 +76,18 @@ std::string pkgi_builtin_db_source(Mode mode)
 {
     if (!pkgi_use_builtin_db)
         return {};
-    const auto path = fmt::format("app0:data/{}", pkgi_mode_to_file_name(mode));
-    if (!pkgi_file_exists(path))
-        return {};
-    return path;
+    const auto name = pkgi_mode_to_file_name(mode);
+    const auto candidates = {
+            fmt::format("app0:data/{}", name),
+            fmt::format("ux0:usagi-pkgj/zhcn_data/{}", name),
+            fmt::format("ux0:usagi-pkgj/{}", name),
+    };
+    for (const auto& path : candidates)
+    {
+        if (pkgi_file_exists(path.c_str()))
+            return path;
+    }
+    return {};
 }
 
 // 让目标位置的中文数据库与内置版本保持一致；返回 true 表示内置库可用
