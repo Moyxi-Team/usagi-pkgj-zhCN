@@ -20,7 +20,16 @@ import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(BASE, '..', '..'))
-FILES = ['titles_psvgames.tsv', 'titles_psvdlcs.tsv', 'titles_pspgames.tsv', 'titles_psxgames.tsv']
+FILES = [
+    'titles_psvgames.tsv',
+    'titles_psvdlcs.tsv',
+    'titles_psvdemos.tsv',
+    'titles_psvthemes.tsv',
+    'titles_psmgames.tsv',
+    'titles_pspgames.tsv',
+    'titles_pspdlcs.tsv',
+    'titles_psxgames.tsv',
+]
 RATIO_FILES = {'titles_psvgames.tsv', 'titles_pspgames.tsv'}
 
 CJK = re.compile(r'[\u4e00-\u9fff]')

@@ -112,14 +112,18 @@ bool pkgi_sync_builtin_db(Mode mode, const std::string& dest)
 }
 }
 
-// 判断某个模式是否自带随包中文表（只有这 4 个模式在 VPK data 目录内）
+// 判断某个模式是否自带随包中文表（全部 8 个模式在 VPK data 目录内）
 static bool pkgi_mode_has_builtin_db(Mode mode)
 {
     switch (mode)
     {
     case ModeGames:
     case ModeDlcs:
+    case ModeDemos:
+    case ModeThemes:
+    case ModePsmGames:
     case ModePspGames:
+    case ModePspDlcs:
     case ModePsxGames:
         return true;
     default:
@@ -135,7 +139,14 @@ void pkgi_sync_all_builtin_dbs(const std::string& dbPath)
         return;
 
     static const Mode modes[] = {
-            ModeGames, ModeDlcs, ModePspGames, ModePsxGames};
+            ModeGames,
+            ModeDlcs,
+            ModeDemos,
+            ModeThemes,
+            ModePsmGames,
+            ModePspGames,
+            ModePspDlcs,
+            ModePsxGames};
     for (auto mode : modes)
     {
         const auto dest =

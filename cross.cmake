@@ -165,7 +165,11 @@ vita_create_vpk(${VITA_VPK_NAME}.vpk ${VITA_TITLEID} eboot.bin
        ${CMAKE_CURRENT_BINARY_DIR}/assets/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvgames.tsv data/titles_psvgames.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvdlcs.tsv data/titles_psvdlcs.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvdemos.tsv data/titles_psvdemos.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psvthemes.tsv data/titles_psvthemes.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psmgames.tsv data/titles_psmgames.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_pspgames.tsv data/titles_pspgames.tsv
+       ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_pspdlcs.tsv data/titles_pspdlcs.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/titles_psxgames.tsv data/titles_psxgames.tsv
        ${CMAKE_CURRENT_SOURCE_DIR}/assets/data/font_zh.ttf data/font_zh.ttf
 )
