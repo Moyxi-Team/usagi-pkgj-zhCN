@@ -350,13 +350,25 @@ std::vector<ImageFetcher::Source> ImageFetcher::_build_sources(
             ? config->thumbnail_folder
             : "ux0:usagi-pkgj/cover";
 
+    // Bundled covers shipped inside the VPK (app0:data/cover/<titleid>.png).
+    // Read-only, but it guarantees an offline cover for a fresh install with
+    // no network.  Kept AFTER the writable thumbnail folder so a cover the
+    // user (or a previous download) put on ux0 still wins.
+    const std::string bundled =
+            fmt::format("app0:data/cover/{}.png", item->titleid);
+
     return {
-            // 1) HexFlow-Covers box art (PNG) — default source.
+            // 1) HexFlow-Covers box art (PNG) — writable cache folder.
             {fmt::format("{}/{}.png", folder, item->titleid),
              fmt::format("{}/{}.png",
                          cover_base_url_for_mode(mode),
                          item->titleid)},
-            // 2) PlayStation Store (JPEG) — fallback for titles HexFlow lacks.
+            // 2) Same box art bundled inside the VPK — offline fallback.
+            {bundled,
+             fmt::format("{}/{}.png",
+                         cover_base_url_for_mode(mode),
+                         item->titleid)},
+            // 3) PlayStation Store (JPEG) — fallback for titles HexFlow lacks.
             {fmt::format("{}/{}.cover.jpg", folder, item->titleid),
              get_store_image_url(item)},
     };
