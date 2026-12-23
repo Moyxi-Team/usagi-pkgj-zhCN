@@ -12,6 +12,8 @@
 #include <boost/scope_exit.hpp>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdint>
 #include <cstring>
 #include <stdexcept>
 #include <string>
@@ -211,6 +213,7 @@ enum class Column
     Size,
     FwVersion,
     LastModification,
+    SortKey,
 };
 
 int pkgi_get_column_number(Mode mode, Column column)
@@ -235,6 +238,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(Digest, 9);
             MAP_COL(FwVersion, 10);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 12);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -252,6 +256,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(NameOrg, -1);
             MAP_COL(FwVersion, -1);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 9);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -269,6 +274,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(Digest, 9);
             MAP_COL(FwVersion, 10);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 12);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -286,6 +292,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(NameOrg, -1);
             MAP_COL(FwVersion, -1);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 10);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -303,6 +310,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(NameOrg, -1);
             MAP_COL(FwVersion, -1);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 9);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -320,6 +328,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(Zrif, -1);
             MAP_COL(FwVersion, -1);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 9);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -337,6 +346,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(NameOrg, -1);
             MAP_COL(Zrif, -1);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 11);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -354,6 +364,7 @@ int pkgi_get_column_number(Mode mode, Column column)
             MAP_COL(NameOrg, -1);
             MAP_COL(Zrif, -1);
             MAP_COL(AppVersion, -1);
+            MAP_COL(SortKey, 10);
         default:
             throw std::runtime_error("invalid column");
         }
@@ -369,7 +380,12 @@ const char* get_or_empty(
     const auto pos = pkgi_get_column_number(mode, column);
     if (pos < 0)
         return "";
-    return v.at(pos);
+    // 行尾制表符会让 pkgi_split_row 丢弃末尾空字段，导致本行字段数少于
+    // 表头列数（例如 SHA256 为空的 DLC 行）。这里必须做边界检查，否则
+    // v.at(pos) 会抛 out_of_range，令整个分类加载失败。
+    if (static_cast<size_t>(pos) >= v.size())
+        return "";
+    return v[pos];
 }
 }
 
@@ -475,22 +491,120 @@ std::set<std::string> filter_to_vector(uint32_t filter)
     return ret;
 }
 
+
+// 安全解析文件大小：空值、含非数字字符或超长数字一律按未知(0)处理，
+// 避免 std::stoll 抛异常导致整张表加载失败。
+int64_t parse_size_or_zero(const char* s)
+{
+    if (!s || !*s)
+        return 0;
+
+    int64_t value = 0;
+    for (const char* p = s; *p; ++p)
+    {
+        if (*p < '0' || *p > '9')
+            return 0;
+        if (value > (INT64_MAX - (*p - '0')) / 10)
+            return 0;
+        value = value * 10 + (*p - '0');
+    }
+    return value;
+}
+
+// 自然序比较：连续数字按数值大小比较（2 < 10，而不是 "10" < "2"），
+// 其余字符不区分 ASCII 大小写逐字节比较；数字整体排在字母之前。
+// 名称排序使用数据表末尾的拼音键，因此中文同样按 A→Z 排列。
+int compare_natural(const char* a, const char* b)
+{
+    while (*a && *b)
+    {
+        const bool num_a = *a >= '0' && *a <= '9';
+        const bool num_b = *b >= '0' && *b <= '9';
+
+        if (num_a && num_b)
+        {
+            const char* pa = a;
+            const char* pb = b;
+            // 跳过前导零，但保留至少一位
+            while (*pa == '0' && pa[1] >= '0' && pa[1] <= '9')
+                ++pa;
+            while (*pb == '0' && pb[1] >= '0' && pb[1] <= '9')
+                ++pb;
+
+            const char* ea = pa;
+            while (*ea >= '0' && *ea <= '9')
+                ++ea;
+            const char* eb = pb;
+            while (*eb >= '0' && *eb <= '9')
+                ++eb;
+
+            const auto len_a = static_cast<size_t>(ea - pa);
+            const auto len_b = static_cast<size_t>(eb - pb);
+            if (len_a != len_b)
+                return len_a < len_b ? -1 : 1;
+
+            const int cmp = std::memcmp(pa, pb, len_a);
+            if (cmp)
+                return cmp < 0 ? -1 : 1;
+
+            a = ea;
+            b = eb;
+            continue;
+        }
+
+        if (num_a != num_b)
+            return num_a ? -1 : 1;
+
+        const int ca = std::tolower(static_cast<unsigned char>(*a));
+        const int cb = std::tolower(static_cast<unsigned char>(*b));
+        if (ca != cb)
+            return ca < cb ? -1 : 1;
+
+        ++a;
+        ++b;
+    }
+
+    if (*a)
+        return 1;
+    if (*b)
+        return -1;
+    return 0;
+}
+
 bool lower(const DbItem& a, const DbItem& b, DbSort sort, DbSortOrder order)
 {
     GameRegion reg_a = pkgi_get_region(a.titleid);
     GameRegion reg_b = pkgi_get_region(b.titleid);
 
-    int64_t cmp;
+    int64_t cmp = 0;
     if (sort == SortByTitle)
         cmp = a.titleid.compare(b.titleid);
     else if (sort == SortByRegion)
-        cmp = reg_a - reg_b;
+        cmp = static_cast<int64_t>(reg_a) - static_cast<int64_t>(reg_b);
     else if (sort == SortByName)
-        cmp = pkgi_stricmp(a.name.c_str(), b.name.c_str());
+        cmp = compare_natural(
+                (a.sort_key.empty() ? a.name : a.sort_key).c_str(),
+                (b.sort_key.empty() ? b.name : b.sort_key).c_str());
     else if (sort == SortBySize)
-        cmp = a.size - b.size;
+    {
+        // 大小未知(0)的条目不参与比较，统一排在后面
+        const bool known_a = a.size > 0;
+        const bool known_b = b.size > 0;
+        if (known_a != known_b)
+            cmp = known_a ? -1 : 1;
+        else if (a.size != b.size)
+            cmp = a.size < b.size ? -1 : 1;
+    }
     else if (sort == SortByDate)
-        cmp = a.date.compare(b.date);
+    {
+        // 日期为空的条目（数据源缺失）统一排在后面
+        const bool known_a = !a.date.empty();
+        const bool known_b = !b.date.empty();
+        if (known_a != known_b)
+            cmp = known_a ? -1 : 1;
+        else if (a.date != b.date)
+            cmp = a.date < b.date ? -1 : 1;
+    }
     else
         throw std::runtime_error(
                 fmt::format("unknown sort order {}", (int)sort));
@@ -565,6 +679,8 @@ void TitleDatabase::reload(
                     get_or_empty(mode, fields, Column::LastModification);
             const std::string app_version =
                     get_or_empty(mode, fields, Column::AppVersion);
+            const std::string sort_key =
+                    get_or_empty(mode, fields, Column::SortKey);
 
             if (*url == '\0' || std::string(url) == "MISSING" ||
                 std::string(url) == "CART ONLY" ||
@@ -583,10 +699,9 @@ void TitleDatabase::reload(
 
             bool bdigest = true;
             std::array<uint8_t, 32> digest_array{};
-            if (std::all_of(
-                        digest,
-                        digest + 64,
-                        [](const auto c) { return c != 0; }))
+            // SHA256 列可能为空（行尾制表符被丢弃），此时不能越过字符串
+            // 末尾读取 64 字节
+            if (std::strlen(digest) >= 64)
                 digest_array = pkgi_hexbytes(digest, SHA256_DIGEST_SIZE);
             else
                 bdigest = false;
@@ -610,11 +725,12 @@ void TitleDatabase::reload(
                         url,
                         static_cast<bool>(bdigest),
                         digest_array,
-                        size.empty() ? 0 : std::stoll(size),
+                        parse_size_or_zero(size),
                         last_modification,
                         app_version,
                         fw_version,
                         /*selected=*/false,
+                        sort_key,
                         /*description=*/"",
                 });
         }

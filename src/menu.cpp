@@ -45,7 +45,7 @@ static const MenuEntry menu_entries[] = {
         {MenuSearchClear, PKGI_UTF8_CLEAR " 清除", 0},
 
         {MenuText, "排序：", 0},
-        {MenuSort, "标题", SortByTitle},
+        {MenuSort, "游戏编号", SortByTitle},
         {MenuSort, "区域", SortByRegion},
         {MenuSort, "名称", SortByName},
         {MenuSort, "大小", SortBySize},

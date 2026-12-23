@@ -67,6 +67,9 @@ struct DbItem
     std::string fw_version;
     bool selected;
 
+    // 名称排序键（拼音全拼，由数据表末尾的隐藏列提供）；为空时回退到 name
+    std::string sort_key;
+
     // Fetched live from the PlayStation Store (not persisted to DB)
     std::string description;
 };
