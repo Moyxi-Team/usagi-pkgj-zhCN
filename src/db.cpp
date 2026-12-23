@@ -725,7 +725,7 @@ void TitleDatabase::reload(
                         url,
                         static_cast<bool>(bdigest),
                         digest_array,
-                        parse_size_or_zero(size),
+                        parse_size_or_zero(size.c_str()),
                         last_modification,
                         app_version,
                         fw_version,
